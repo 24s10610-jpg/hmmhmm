@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>똥 피하기 미니게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      /* 입체적이고 레트로한 배경 연출 */
+      background: radial-gradient(circle at center, #2b1055 0%, #7597de 50%, #0f0c20 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Courier New', Courier, monospace;
+      color: #fff;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 레트로 아케이드 오락기 외형 컨테이너 */
+    .arcade-machine {
+      background: linear-gradient(145deg, #1f1f2e, #0d0d15);
+      padding: 24px 20px 20px 20px;
+      border-radius: 28px;
+      box-shadow: 
+        0 20px 50px rgba(0, 0, 0, 0.8),
+        inset 0 2px 3px rgba(255, 255, 255, 0.1),
+        0 0 30px rgba(117, 151, 222, 0.2);
+      border: 2px solid #3d3b54;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* 아케이드 상단 네온 타이틀 바 */
+    .arcade-header {
+      width: 100%;
+      background: #05050a;
+      border: 2px solid #ff4757;
+      border-radius: 12px;
+      padding: 10px 0;
+      margin-bottom: 16px;
+      text-align: center;
+      box-shadow: 0 0 12px rgba(255, 71, 87, 0.5);
+    }
+
+    .arcade-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ff4757;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-shadow: 0 0 8px #ff4757, 0 0 20px #ff6b81;
+      animation: neonGlow 1.5s infinite alternate;
+    }
+
+    @keyframes neonGlow {
+      from { text-shadow: 0 0 5px #ff4757, 0 0 10px #ff4757; }
+      to { text-shadow: 0 0 10px #ff4757, 0 0 25px #ff6b81; }
+    }
+
+    /* 게임 화면 및 오버레이 감싸는 프레임 */
+    .game-container {
+      position: relative;
+      width: 400px;
+      height: 600px;
+      border: 6px solid #111;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.6);
+    }
+
+    canvas {
+      background-color: #f0f0f0;
+      display: block;
+    }
+
+    /* 게임 오버레이 UI */
+    .game-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(10, 8, 20, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .game-overlay h1 {
+      font-size: 34px;
+      color: #ff4757;
+      margin-bottom: 12px;
+      text-shadow: 0 0 10px rgba(255, 71, 87, 0.6);
+    }
+
+    .game-overlay p {
+      font-size: 15px;
+      margin-bottom: 24px;
+      color: #dcdde1;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .btn-start {
+      padding: 14px 32px;
+      font-size: 18px;
+      font-weight: bold;
+      background: linear-gradient(180deg, #2ed573, #26af5f);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #1e8449, 0 10px 15px rgba(0,0,0,0.4);
+      transition: all 0.1s ease;
+    }
+
+    .btn-start:hover {
+      background: linear-gradient(180deg, #32ff7e, #2ed573);
+    }
+
+    .btn-start:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #1e8449, 0 5px 10px rgba(0,0,0,0.4);
+    }
+
+    /* 아케이드 조작반(컨트롤 패널) 디자인 추가 */
+    .control-panel {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      background: #12121c;
+      border-radius: 12px;
+      border: 1px solid #2a2a3d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 방향키 조이스틱 */
+    .joystick-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .joystick-base {
+      width: 36px;
+      height: 36px;
+      background: #222;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border: 2px solid #444;
+    }
+
+    .joystick-stick {
+      width: 16px;
+      height: 16px;
+      background: #ff4757;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #ff4757;
+    }
+
+    .control-label {
+      font-size: 11px;
+      color: #888;
+      font-weight: bold;
+    }
+
+    /* 버튼 패널 */
+    .button-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .arcade-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-red { background: #ff4757; }
+    .btn-blue { background: #54a0ff; }
+    .btn-yellow { background: #feca57; }
+  </style>
+</head>
+<body>
+
+<!-- 레트로 오락기 프레임 적용 -->
+<div class="arcade-machine">
+  
+  <div class="arcade-header">
+    <div class="arcade-title">★ POOP DODGE ★</div>
+  </div>
+
+  <div class="game-container">
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    
+    <div id="overlay" class="game-overlay">
+      <h1 id="overlayTitle">똥 피하기!</h1>
+      <p id="overlayScore">이동: ← → / A D<br>점프: Space Bar</p>
+      <button id="btnStart" class="btn-start" onclick="startGame()">게임 시작</button>
+    </div>
+  </div>
+
+  <!-- 컨트롤 패널 장식 -->
+  <div class="control-panel">
+    <div class="joystick-wrapper">
+      <div class="joystick-base">
+        <div class="joystick-stick"></div>
+      </div>
+      <span class="control-label">MOVE / JUMP</span>
+    </div>
+    <div class="button-group">
+      <div class="arcade-btn btn-red"></div>
+      <div class="arcade-btn btn-blue"></div>
+      <div class="arcade-btn btn-yellow"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayScore = document.getElementById('overlayScore');
+  const btnStart = document.getElementById('btnStart');
+
+  const GROUND_Y = 525;
+  const keys = { Left: false, Right: false };
+
+  let isGameOver = false;
+  let score = 0;
+  let lives = 3;
+  let frameCount = 0;
+  let animationId;
+
+  // 플레이어 (입체 졸라맨)
+  const player = {
+    x: 185,
+    y: GROUND_Y,
+    width: 30,
+    height: 55,
+    speed: 5,
+    vy: 0,
+    gravity: 0.8,
+    jumpPower: -12,
+    isJumping: false,
+    animFrame: 0
+  };
+
+  let poops = [];
+  let particles = [];
+  let heartItem = null;
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.Left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.Right = true;
+    if ((e.key === 'Space' || e.key === ' ' || e.key === 'ArrowUp') && !player.isJumping) {
+      player.vy = player.jumpPower;
+      player.isJumping = true;
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.Left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.Right = false;
+  });
+
+  function startGame() {
+    overlay.style.display = 'none';
+    isGameOver = false;
+    score = 0;
+    lives = 3;
+    frameCount = 0;
+    poops = [];
+    particles = [];
+    heartItem = null;
+    
+    player.x = canvas.width / 2 - player.width / 2;
+    player.y = GROUND_Y;
+    player.vy = 0;
+    player.isJumping = false;
+
+    if (animationId) cancelAnimationFrame(animationId);
+    gameLoop();
+  }
+
+  function gameLoop() {
+    if (isGameOver) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    frameCount++;
+    score = Math.floor(frameCount / 5);
+
+    let isMoving = false;
+    if (keys.Left && player.x > 0) {
+      player.x -= player.speed;
+      isMoving = true;
+    }
+    if (keys.Right && player.x < canvas.width - player.width) {
+      player.x += player.speed;
+      isMoving = true;
+    }
+
+    player.y += player.vy;
+    player.vy += player.gravity;
+
+    if (player.y >= GROUND_Y) {
+      player.y = GROUND_Y;
+      player.vy = 0;
+      player.isJumping = false;
+    }
+
+    if (isMoving && !player.isJumping) {
+      player.animFrame += 0.25;
+    }
+
+    const spawnRate = Math.max(8, 28 - Math.floor(score / 200));
+    if (frameCount % spawnRate === 0) {
+      poops.push({
+        x: Math.random() * (canvas.width - 30),
+        y: -35,
+        width: 30,
+        height: 30,
+        speed: 3.5 + Math.random() * 3 + (score / 300)
+      });
+    }
+
+    for (let i = poops.length - 1; i >= 0; i--) {
+      const p = poops[i];
+      p.y += p.speed;
+
+      if (
+        p.x < player.x + player.width &&
+        p.x + p.width > player.x &&
+        p.y < player.y + player.height &&
+        p.y + p.height > player.y
+      ) {
+        createPoopExplosion(p.x + p.width / 2, p.y + p.height / 2);
+        poops.splice(i, 1);
+        handleHit();
+        continue;
+      }
+
+      if (p.y >= GROUND_Y + player.height - 15) {
+        createPoopExplosion(p.x + p.width / 2, GROUND_Y + player.height - 10);
+        poops.splice(i, 1);
+      }
+    }
+
+    if (heartItem) {
+      if (
+        heartItem.x < player.x + player.width &&
+        heartItem.x + heartItem.size > player.x &&
+        heartItem.y < player.y + player.height &&
+        heartItem.y + heartItem.size > player.y
+      ) {
+        if (lives < 3) lives++;
+        heartItem = null;
+      }
+    }
+
+    updateParticles();
+
+    drawGround();
+    drawStickman(player.x, player.y);
+    poops.forEach(p => drawRealisticPoop(p.x, p.y, p.width));
+    drawParticles();
+    if (heartItem) drawHeart(heartItem.x, heartItem.y, heartItem.size, true);
+    drawUI();
+
+    animationId = requestAnimationFrame(gameLoop);
+  }
+
+  function createPoopExplosion(x, y) {
+    for (let i = 0; i < 14; i++) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 7,
+        vy: (Math.random() - 1) * 6,
+        size: Math.random() * 4 + 2,
+        color: Math.random() > 0.3 ? '#6e3811' : '#4a250a',
+        life: 22
+      });
+    }
+  }
+
+  function updateParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.35;
+      pt.life--;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function drawParticles() {
+    particles.forEach(pt => {
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+    });
+  }
+
+  function handleHit() {
+    lives--;
+    if (lives < 3 && !heartItem && Math.random() < 0.25) {
+      heartItem = {
+        x: Math.random() * (canvas.width - 40) + 10,
+        y: GROUND_Y + 30,
+        size: 20
+      };
+    }
+    if (lives <= 0) endGame();
+  }
+
+  function endGame() {
+    isGameOver = true;
+    overlayTitle.textContent = "GAME OVER";
+    overlayScore.textContent = `최종 점수: ${score}점`;
+    btnStart.textContent = "다시 시작";
+    overlay.style.display = 'flex';
+  }
+
+  function drawGround() {
+    ctx.fillStyle = '#8e44ad';
+    ctx.fillRect(0, GROUND_Y + 50, canvas.width, 25);
+  }
+
+  function drawStickman(x, y) {
+    const cx = x + 15;
+    const headY = y + 12;
+
+    ctx.beginPath();
+    ctx.arc(cx, headY, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#222';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#000';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx - 3, headY - 3, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, headY + 8);
+    ctx.lineTo(cx, headY + 26);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#333';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    let legOffset = 0;
+    let armOffset = 0;
+
+    if (player.isJumping) {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#222';
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 12);
+      ctx.lineTo(cx - 12, headY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 12);
+      ctx.lineTo(cx + 12, headY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 25);
+      ctx.lineTo(cx - 10, headY + 38);
+      ctx.lineTo(cx - 5, headY + 48);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 25);
+      ctx.lineTo(cx + 10, headY + 38);
+      ctx.lineTo(cx + 5, headY + 48);
+      ctx.stroke();
+    } else {
+      legOffset = Math.sin(player.animFrame) * 14;
+      armOffset = Math.cos(player.animFrame) * 12;
+
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = '#222';
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 12);
+      ctx.lineTo(cx - armOffset, headY + 24);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 12);
+      ctx.lineTo(cx + armOffset, headY + 24);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 25);
+      ctx.lineTo(cx - legOffset, headY + 45);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 25);
+      ctx.lineTo(cx + legOffset, headY + 45);
+      ctx.stroke();
+    }
+  }
+
+  function drawRealisticPoop(x, y, size) {
+    const cx = x + size / 2;
+    
+    ctx.beginPath();
+    ctx.ellipse(cx, y + size - 2, size / 2, 4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+    ctx.fill();
+
+    ctx.fillStyle = '#5c2c06';
+    ctx.beginPath();
+    ctx.ellipse(cx, y + size - 6, size / 2, size / 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#7a3b08';
+    ctx.beginPath();
+    ctx.ellipse(cx, y + size - 13, size / 2.7, size / 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#8f460a';
+    ctx.beginPath();
+    ctx.ellipse(cx, y + size - 20, size / 4, size / 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, y + size - 22);
+    ctx.quadraticCurveTo(cx + 6, y + size - 28, cx + 1, y + size - 29);
+    ctx.quadraticCurveTo(cx - 3, y + size - 24, cx - 2, y + size - 22);
+    ctx.fillStyle = '#8f460a';
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.beginPath();
+    ctx.arc(cx - 4, y + size - 15, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawHeart(x, y, size, isFilled = true) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x + size / 4, y + size / 4, size / 4, Math.PI, 0, false);
+    ctx.arc(x + (3 * size) / 4, y + size / 4, size / 4, Math.PI, 0, false);
+    ctx.lineTo(x + size / 2, y + size);
+    ctx.closePath();
+
+    if (isFilled) {
+      ctx.fillStyle = '#ff4757';
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#a4b0be';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawUI() {
+    for (let i = 0; i < 3; i++) {
+      const isFilled = i < lives;
+      drawHeart(15 + i * 26, 15, 18, isFilled);
+    }
+
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 18px Courier New';
+    ctx.textAlign = 'right';
+    ctx.fillText(`SCORE: ${score}`, canvas.width - 15, 30);
+  }
+</script>
+
+</body>
+</html>
